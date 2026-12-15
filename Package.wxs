@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WiX v6 source for OBS-Remote-Hotkeys.msi (per-user install, no admin needed).
+  Build order: pyinstaller makes dist\obs_remote_hotkeys.exe, then
+    wix build -arch x64 -ext WixToolset.UI.wixext -o installer_output\OBS-Remote-Hotkeys.msi Package.wxs
+  The GitHub Actions workflow in .github\workflows does both for you.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="OBS Remote Hotkeys"
+           Manufacturer="OBS Remote Hotkeys"
+           Version="1.0.0"
+           UpgradeCode="b7f3a2c4-5d1e-4a8b-9c60-2e4f1a7d8b35"
+           Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of OBS Remote Hotkeys is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Text shown on the wizard's notice page -->
+    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="OBSRemoteHotkeys" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="MainExe">
+        <File Id="AppExe" Source="dist\obs_remote_hotkeys.exe" KeyPath="yes" />
+      </Component>
+      <!-- Settings: never overwritten on update, and left in place on uninstall. -->
+      <Component Id="ConfigFile" NeverOverwrite="yes" Permanent="yes">
+        <File Id="ConfigIni" Source="config.ini" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+      <Shortcut Id="StartMenuLnk" Name="OBS Remote Hotkeys"
+                Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\OBSRemoteHotkeys"
+                     Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder">
+      <Shortcut Id="DesktopLnk" Name="OBS Remote Hotkeys"
+                Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\OBSRemoteHotkeys"
+                     Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="OBS Remote Hotkeys" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- Install wizard: welcome, notice, install folder, progress, finish -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+</Wix>

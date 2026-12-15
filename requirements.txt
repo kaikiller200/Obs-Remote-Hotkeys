@@ -1,0 +1,3 @@
+obsws-python
+keyboard
+pyinstaller
