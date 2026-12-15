@@ -1,0 +1,35 @@
+name: Build MSI installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build exe
+        run: pyinstaller --noconfirm --onefile --windowed --name obs_remote_hotkeys obs_remote_hotkeys_gui.py
+
+      - name: Install WiX
+        run: |
+          dotnet tool install --global wix --version 6.0.0
+          wix extension add --global WixToolset.UI.wixext/6.0.0
+
+      - name: Build MSI
+        run: wix build -arch x64 -ext WixToolset.UI.wixext -o installer_output/OBS-Remote-Hotkeys.msi Package.wxs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msi
+          path: installer_output/OBS-Remote-Hotkeys.msi
